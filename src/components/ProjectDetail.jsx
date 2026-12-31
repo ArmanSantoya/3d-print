@@ -15,9 +15,12 @@ import '../styles/projectDetail.css'
 export default function ProjectDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [config] = useConfig()
+  const [currentConfig] = useConfig()
   const { user, isSuperAdmin } = useAuth()
   const [project, setProject] = useState(null)
+  // Con snapshot se usan los precios del día en que se guardó
+  const snapshot = project?.quote_snapshot
+  const config = snapshot?.config ?? currentConfig
   const [quoteOptions, setQuoteOptions] = useState(DEFAULT_QUOTE_OPTIONS)
   const { loading, execute } = useAsync({ initialLoading: true })
 
@@ -113,9 +116,11 @@ export default function ProjectDetail() {
   }
 
   const details = project.details || []
-  const retentionRate = config.retentionRate || 0.1525
   const liquidCost = getLiquidCost(project)
   const retentionAmount = project.total_cost - liquidCost
+  const retentionRate = snapshot
+    ? (snapshot.quote.applyRetention ? snapshot.quote.retentionRate : 0)
+    : (project.total_cost > 0 ? retentionAmount / project.total_cost : 0)
   const totalElectricity = getTotalElectricity(details)
   const totalFilament = details.reduce((sum, d) => sum + getMaterialCost(d), 0)
   const costoBase = details.reduce((sum, d) => sum + (d.cost || 0), 0)
@@ -134,7 +139,7 @@ export default function ProjectDetail() {
     material: d.material,
     printer: d.printer,
   }))
-  const pdfQuote = calculateQuote(trayDataForPdf, config, quoteOptions)
+  const pdfQuote = snapshot?.quote ?? calculateQuote(trayDataForPdf, config, quoteOptions)
 
   return (
     <div className="project-detail-page">
@@ -269,11 +274,18 @@ export default function ProjectDetail() {
         </p>
       </div>
 
-      <QuoteOptions
-        options={quoteOptions}
-        onChange={(key, value) => setQuoteOptions((prev) => ({ ...prev, [key]: value }))}
-        config={config}
-      />
+      {!snapshot && (
+        <>
+          <p className="project-detail-bruto-label">
+            Proyecto anterior sin precios guardados: el PDF y los costos se calculan con la configuración actual (recalculado).
+          </p>
+          <QuoteOptions
+            options={quoteOptions}
+            onChange={(key, value) => setQuoteOptions((prev) => ({ ...prev, [key]: value }))}
+            config={config}
+          />
+        </>
+      )}
 
       {/* Acciones */}
       <div className="project-detail-actions">
@@ -285,7 +297,7 @@ export default function ProjectDetail() {
             <MdCheckCircle size={16} /> Marcar como Pagado
           </button>
         )}
-        <PdfGenerator quote={pdfQuote} projectName={project.name} serviceDesc={quoteOptions.serviceDesc} />
+        <PdfGenerator quote={pdfQuote} projectName={project.name} serviceDesc={snapshot?.serviceDesc ?? quoteOptions.serviceDesc} />
         <button className="btn btn-danger" onClick={handleDelete}>
           <MdDelete size={16} /> Eliminar Proyecto
         </button>

@@ -1,8 +1,8 @@
 export const roundTo50 = (value) => Math.round((Number(value) || 0) / 50) * 50;
 
 export const calculateTrayDetails = (tray, config) => {
-  const weight = Number(tray.weight) || 0;
-  const time = Number(tray.time) || 0;
+  const weight = Math.max(0, Number(tray.weight) || 0);
+  const time = Math.max(0, Number(tray.time) || 0);
   const materialKey = tray.material;
 
   // Material

@@ -25,8 +25,8 @@ export const calculateQuote = (trayData, config, { includeDesign = false, applyR
     const breakdown = calculateTrayDetails(tray, config);
     return {
       name: tray.name || `Bandeja ${i + 1}`,
-      weight: Number(tray.weight) || 0,
-      time: Number(tray.time) || 0,
+      weight: Math.max(0, Number(tray.weight) || 0),
+      time: Math.max(0, Number(tray.time) || 0),
       material: tray.material || '',
       printer: tray.printer || '',
       ...breakdown,

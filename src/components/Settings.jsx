@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { validateConfig } from '../utils/validation';
 
 export default function Settings({ config, setConfig, saveConfig }) {
   const navigate = useNavigate();
@@ -41,6 +42,11 @@ export default function Settings({ config, setConfig, saveConfig }) {
   };
 
   const handleSave = () => {
+    const error = validateConfig(config);
+    if (error) {
+      alert(error);
+      return;
+    }
     saveConfig();
     alert('Configuración guardada');
   };

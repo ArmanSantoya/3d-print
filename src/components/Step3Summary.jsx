@@ -6,6 +6,7 @@ import QuoteOptions from './QuoteOptions';
 import { calculateQuote } from '../utils/pricingEngine';
 import { projectsApi } from '../utils/database';
 import { useAsync } from '../hooks/useAsync';
+import { buildSnapshot } from '../utils/quoteSnapshot';
 
 export default function Step3Summary({ trayData = [], config = {}, projectName = '', quoteOptions, updateQuoteOption, prevStep, resetAndCreateNew }) {
   const { user, hasAccess } = useAuth();
@@ -34,7 +35,8 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         time_total_hours: totalTime,
         material_used_g: totalWeight,
         liquid_cost: quote.liquidAmount,
-        total_cost: quote.totalRounded
+        total_cost: quote.totalRounded,
+        quote_snapshot: buildSnapshot(quote, config, quoteOptions.serviceDesc)
       };
 
       const details = quote.trayRows.map((row, i) => ({

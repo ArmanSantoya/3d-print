@@ -1,11 +1,20 @@
 import { useState } from 'react';
+import { validateTray } from '../utils/validation';
 import { MdNavigateBefore, MdNavigateNext, MdRefresh, MdArrowBack } from 'react-icons/md';
 
 export default function Step2TrayInputs({ trayData, updateTray, updateTrayTime, resetTrays, nextStep, prevStep, config }) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [formError, setFormError] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const invalid = trayData.findIndex((tray) => validateTray(tray));
+    if (invalid >= 0) {
+      setCurrentIndex(invalid);
+      setFormError(`Bandeja ${invalid + 1}: ${validateTray(trayData[invalid])}`);
+      return;
+    }
+    setFormError('');
     nextStep();
   };
 
@@ -54,6 +63,7 @@ export default function Step2TrayInputs({ trayData, updateTray, updateTrayTime, 
               type="number"
               className="form-input"
               step="0.1"
+              min="0"
               value={currentTray.weight}
               onChange={(e) => updateTray(currentIndex, 'weight', e.target.value)}
               placeholder="150"
@@ -144,6 +154,8 @@ export default function Step2TrayInputs({ trayData, updateTray, updateTrayTime, 
           </div>
         </div>
       )}
+
+      {formError && <p role="alert" style={{ color: '#c62828', fontWeight: 600 }}>{formError}</p>}
 
       <div className="button-group">
         <button type="button" className="btn btn-secondary" onClick={prevStep}>
