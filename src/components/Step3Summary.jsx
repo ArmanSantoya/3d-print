@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { MdCheckCircle, MdArrowBack, MdAddCircle, MdSave, MdPictureAsPdf } from 'react-icons/md';
 import { useAuth } from '../context/AuthContext';
 import PdfGenerator from './PdfGenerator';
+import QuoteOptions from './QuoteOptions';
 import { calculateQuote } from '../utils/pricingEngine';
 import { projectsApi } from '../utils/database';
 import { useAsync } from '../hooks/useAsync';
 
-export default function Step3Summary({ trayData = [], config = {}, projectName = '', prevStep, resetAndCreateNew }) {
+export default function Step3Summary({ trayData = [], config = {}, projectName = '', quoteOptions, updateQuoteOption, prevStep, resetAndCreateNew }) {
   const { user, hasAccess } = useAuth();
   const [saveMessage, setSaveMessage] = useState('');
   const { loading: isSaving, execute: runSave } = useAsync();
@@ -25,7 +26,6 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
     const result = await runSave(async () => {
       const totalWeight = trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0);
       const totalTime = trayData.reduce((sum, tray) => sum + (Number(tray.time) || 0), 0);
-      const quote = calculateQuote(trayData, config);
 
       const projectData = {
         name: projectName,
@@ -34,7 +34,7 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         time_total_hours: totalTime,
         material_used_g: totalWeight,
         liquid_cost: quote.liquidAmount,
-        total_cost: quote.brutoAmount
+        total_cost: quote.totalRounded
       };
 
       const details = quote.trayRows.map((row, i) => ({
@@ -71,7 +71,8 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
 
   const totalWeight = trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0);
   const totalTime = trayData.reduce((sum, tray) => sum + (Number(tray.time) || 0), 0);
-  const { trayRows, subtotalBase, liquidAmount, marginPercent, retentionRate, retentionAmount, totalRounded } = calculateQuote(trayData, config);
+  const quote = calculateQuote(trayData, config, quoteOptions);
+  const { trayRows, subtotalBase, liquidAmount, marginPercent, retentionRate, retentionAmount, totalRounded } = quote;
 
   return (
     <div>
@@ -107,7 +108,7 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
               <th>Tiempo (h)</th>
               <th>Material</th>
               <th>Impresora</th>
-              <th>Subtotal</th>
+              <th>Costo</th>
             </tr>
           </thead>
           <tbody>
@@ -140,10 +141,12 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
           <div className="summary-item-value">${subtotalBase.toLocaleString('es-CL')}</div>
         </div>
         <div className="summary-item">
-          <div className="summary-item-label">Con Margen ({marginPercent}%)</div>
+          <div className="summary-item-label">Líquido (recargo {marginPercent}%)</div>
           <div className="summary-item-value">${liquidAmount.toLocaleString('es-CL')}</div>
         </div>
       </div>
+
+      <QuoteOptions options={quoteOptions} onChange={updateQuoteOption} config={config} />
 
       {/* Cálculo Final */}
       <div style={{
@@ -158,7 +161,7 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
           Retención Boleta de Honorarios ({(retentionRate * 100).toFixed(2)}%)
         </p>
         <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.95rem', color: '#666' }}>
-          ${Math.round(retentionAmount).toLocaleString('es-CL')}
+          ${retentionAmount.toLocaleString('es-CL')}
         </p>
         <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', fontWeight: '600', color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
           Monto Bruto a Facturar
@@ -223,13 +226,13 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
             type="button"
             className="btn btn-success" 
             onClick={handleSaveProject}
-            disabled={isSaving}
+            disabled={isSaving || totalRounded <= 0}
           >
             <MdSave size={20} />
             {isSaving ? 'Guardando...' : 'Guardar Proyecto'}
           </button>
         )}
-        <PdfGenerator trayData={trayData} config={config} projectName={projectName} />
+        <PdfGenerator quote={quote} projectName={projectName} serviceDesc={quoteOptions.serviceDesc} />
       </div>
     </div>
   );

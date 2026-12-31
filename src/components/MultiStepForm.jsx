@@ -12,6 +12,7 @@ export default function MultiStepForm({ config }) {
   const {
     step, exiting,
     trayCount, trayData, projectName,
+    quoteOptions, updateQuoteOption,
     goToStep,
     setTrayCount, setProjectName,
     updateTray, updateTrayTime, resetTrays,
@@ -49,6 +50,8 @@ export default function MultiStepForm({ config }) {
               trayData={trayData}
               config={config}
               projectName={projectName}
+              quoteOptions={quoteOptions}
+              updateQuoteOption={updateQuoteOption}
               prevStep={() => goToStep(2)}
               resetAndCreateNew={resetAndCreateNew}
             />

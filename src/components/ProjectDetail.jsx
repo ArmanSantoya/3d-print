@@ -6,6 +6,9 @@ import { useAsync } from '../hooks/useAsync'
 import { useConfig } from '../hooks/useConfig'
 import { useAuth } from '../context/AuthContext'
 import PdfGenerator from './PdfGenerator'
+import QuoteOptions from './QuoteOptions'
+import { calculateQuote } from '../utils/pricingEngine'
+import { DEFAULT_QUOTE_OPTIONS } from '../utils/quoteOptions'
 import '../styles/savedProjects.css'
 import '../styles/projectDetail.css'
 
@@ -15,6 +18,7 @@ export default function ProjectDetail() {
   const [config] = useConfig()
   const { user, isSuperAdmin } = useAuth()
   const [project, setProject] = useState(null)
+  const [quoteOptions, setQuoteOptions] = useState(DEFAULT_QUOTE_OPTIONS)
   const { loading, execute } = useAsync({ initialLoading: true })
 
   useEffect(() => {
@@ -130,6 +134,7 @@ export default function ProjectDetail() {
     material: d.material,
     printer: d.printer,
   }))
+  const pdfQuote = calculateQuote(trayDataForPdf, config, quoteOptions)
 
   return (
     <div className="project-detail-page">
@@ -264,6 +269,12 @@ export default function ProjectDetail() {
         </p>
       </div>
 
+      <QuoteOptions
+        options={quoteOptions}
+        onChange={(key, value) => setQuoteOptions((prev) => ({ ...prev, [key]: value }))}
+        config={config}
+      />
+
       {/* Acciones */}
       <div className="project-detail-actions">
         <button className="btn btn-secondary" onClick={() => navigate('/saved-projects')}>
@@ -274,7 +285,7 @@ export default function ProjectDetail() {
             <MdCheckCircle size={16} /> Marcar como Pagado
           </button>
         )}
-        <PdfGenerator trayData={trayDataForPdf} config={config} projectName={project.name} />
+        <PdfGenerator quote={pdfQuote} projectName={project.name} serviceDesc={quoteOptions.serviceDesc} />
         <button className="btn btn-danger" onClick={handleDelete}>
           <MdDelete size={16} /> Eliminar Proyecto
         </button>

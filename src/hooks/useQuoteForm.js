@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { DEFAULT_QUOTE_OPTIONS } from '../utils/quoteOptions';
 
 const DEFAULT_TRAY = (index) => ({
   name: `Bandeja ${index + 1}`,
@@ -16,6 +17,11 @@ export const useQuoteForm = () => {
   const [trayCount, setTrayCountState] = useState(0);
   const [trayData, setTrayData] = useState([]);
   const [projectName, setProjectName] = useState('');
+  const [quoteOptions, setQuoteOptions] = useState(DEFAULT_QUOTE_OPTIONS);
+
+  const updateQuoteOption = useCallback((key, value) => {
+    setQuoteOptions((prev) => ({ ...prev, [key]: value }));
+  }, []);
 
   const goToStep = useCallback((targetStep) => {
     setExiting(true);
@@ -68,6 +74,7 @@ export const useQuoteForm = () => {
     setTrayCountState(0);
     setTrayData([]);
     setProjectName('');
+    setQuoteOptions(DEFAULT_QUOTE_OPTIONS);
     goToStep(1);
   }, [goToStep]);
 
@@ -77,6 +84,8 @@ export const useQuoteForm = () => {
     trayCount,
     trayData,
     projectName,
+    quoteOptions,
+    updateQuoteOption,
     goToStep,
     setTrayCount,
     setProjectName,
