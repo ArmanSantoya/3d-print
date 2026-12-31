@@ -18,5 +18,5 @@ honorarios pasa de 15,25% a 16%.
 
 ## Estado
 
-Implementado en la rama `fix/FIX-02-calculos`. Pendiente: crear la columna `quote_snapshot` en Supabase
-y probar en pantalla antes de desplegar.
+Implementado en la rama `fix/FIX-02-calculos`. Columna `quote_snapshot` creada en Supabase. Pendiente:
+probar en pantalla antes de desplegar.
