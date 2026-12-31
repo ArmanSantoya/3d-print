@@ -180,7 +180,7 @@ export default function ProjectDetail() {
               <th>Impresora</th>
               <th className="right">Costo Máquina</th>
               <th className="right">Electricidad</th>
-              <th className="right">Precio Bandeja</th>
+              <th className="right">Costo Bandeja</th>
             </tr>
           </thead>
           <tbody>
@@ -247,11 +247,11 @@ export default function ProjectDetail() {
           <div className="project-detail-total-value">${mantenimiento.toLocaleString('es-CL')}</div>
         </div>
         <div className="project-detail-total-card">
-          <div className="project-detail-total-label">Margen ({margenPercent}%)</div>
+          <div className="project-detail-total-label">Recargo ({margenPercent}%)</div>
           <div className="project-detail-total-value">${margen.toLocaleString('es-CL')}</div>
         </div>
         <div className="project-detail-total-card">
-          <div className="project-detail-total-label">Costo del Proyecto</div>
+          <div className="project-detail-total-label">Líquido cobrado</div>
           <div className="project-detail-total-value">${liquidCost.toLocaleString('es-CL')}</div>
         </div>
         <div className="project-detail-total-card project-detail-total-card--profit">

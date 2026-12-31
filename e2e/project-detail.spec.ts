@@ -60,9 +60,9 @@ test.describe('Vista de detalle de proyecto', () => {
     await expect(page.getByText('Monto Bruto a Facturar')).toBeVisible({ timeout: 5000 })
   })
 
-  test('página de detalle muestra tabla con columna Precio Bandeja', async ({ page }) => {
+  test('página de detalle muestra tabla con columna Costo Bandeja', async ({ page }) => {
     await goToDetail(page)
-    await expect(page.getByRole('columnheader', { name: /precio bandeja/i })).toBeVisible({ timeout: 5000 })
+    await expect(page.getByRole('columnheader', { name: /costo bandeja/i })).toBeVisible({ timeout: 5000 })
   })
 
   test('botón Volver regresa a /saved-projects', async ({ page }) => {

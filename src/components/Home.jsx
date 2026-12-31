@@ -30,8 +30,7 @@ export default function Home() {
         data = await projectsApi.getUserProjects(user.id)
       }
       
-      // Get last 5 projects
-      setProjects(data.slice(0, 5))
+      setProjects(data)
     } catch (error) {
       console.error('Error loading projects:', error)
     } finally {
@@ -50,13 +49,13 @@ export default function Home() {
   }
 
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('es-AR')
+    return new Date(date).toLocaleDateString('es-CL')
   }
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('es-AR', {
+    return new Intl.NumberFormat('es-CL', {
       style: 'currency',
-      currency: 'ARS',
+      currency: 'CLP',
     }).format(amount)
   }
 
@@ -93,7 +92,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="projects-grid">
-            {projects.map((project) => {
+            {projects.slice(0, 5).map((project) => {
               const status = getStatusBadge(project.status)
               const StatusIcon = status.icon
               return (
@@ -112,7 +111,7 @@ export default function Home() {
                   
                   <div className="card-body">
                     <div className="project-info">
-                      <span className="info-label">Costo Total:</span>
+                      <span className="info-label">Total cotizado:</span>
                       <span className="info-value">{formatCurrency(project.total_cost)}</span>
                     </div>
                     <div className="project-info">
@@ -146,7 +145,7 @@ export default function Home() {
             <div className="stat-value">
               {formatCurrency(projects.reduce((sum, p) => sum + p.total_cost, 0))}
             </div>
-            <div className="stat-label">Costo Total</div>
+            <div className="stat-label">Total cotizado</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">

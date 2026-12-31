@@ -143,7 +143,7 @@ export default function SavedProjects() {
                       <span>{getStatusBadge(project.status)}</span>
                     </div>
                     <div className="project-item-row">
-                      <strong>Costo:</strong>
+                      <strong>Total:</strong>
                       <span>${project.total_cost.toLocaleString('es-CL')}</span>
                     </div>
                     <div className="project-item-row">
@@ -184,11 +184,11 @@ export default function SavedProjects() {
                   <span className="project-detail-value">${getTotalElectricityCost(selectedProject.details).toLocaleString('es-CL')} CLP</span>
                 </div>
                 <div className="project-detail-item">
-                  <span className="project-detail-label">Costo Líquido:</span>
+                  <span className="project-detail-label">Líquido cobrado:</span>
                   <span className="project-detail-value">${getLiquidCost(selectedProject).toLocaleString('es-CL')} CLP</span>
                 </div>
                 <div className="project-detail-item">
-                  <span className="project-detail-label">Costo Total (c/ retención):</span>
+                  <span className="project-detail-label">Total cotizado:</span>
                   <span className="project-detail-value">${selectedProject.total_cost.toLocaleString('es-CL')} CLP</span>
                 </div>
                 <div className="project-detail-item">
@@ -210,7 +210,7 @@ export default function SavedProjects() {
                       <th className="table-header-right">Peso</th>
                       <th className="table-header-right">Tiempo</th>
                       <th>Material</th>
-                      <th className="table-header-right">Costo</th>
+                      <th className="table-header-right">Costo Bandeja</th>
                     </tr>
                   </thead>
                   <tbody>
