@@ -9,7 +9,7 @@ async function createProject(page: Page, name: string) {
   await page.getByRole('button', { name: /siguiente/i }).first().click()
   await expect(page.getByText(/Datos de Bandeja/)).toBeVisible({ timeout: 5000 })
 
-  const inputs = page.locator('input[type=number]')
+  const inputs = page.locator('form input[type=number]')
   await inputs.nth(0).fill('80')
   await inputs.nth(1).fill('2')
   await page.locator('button[type=submit]').click()

@@ -23,7 +23,7 @@ test.describe('Calculadora — flujo de cotización', () => {
     await nextFromStep1(page).click()
     await expect(page.getByText(/Datos de Bandeja/)).toBeVisible({ timeout: 5000 })
 
-    const inputs = page.locator('input[type=number]')
+    const inputs = page.locator('form input[type=number]')
     await inputs.nth(0).fill('100')
     await inputs.nth(1).fill('3')
     await nextFromStep2(page).click()
@@ -36,7 +36,7 @@ test.describe('Calculadora — flujo de cotización', () => {
     await nextFromStep1(page).click()
     await expect(page.getByText(/Datos de Bandeja/)).toBeVisible({ timeout: 5000 })
 
-    const inputs = page.locator('input[type=number]')
+    const inputs = page.locator('form input[type=number]')
     await inputs.nth(0).fill('100')
     await inputs.nth(1).fill('3')
     await nextFromStep2(page).click()
@@ -49,7 +49,7 @@ test.describe('Calculadora — flujo de cotización', () => {
     await nextFromStep1(page).click()
     await expect(page.getByText(/Datos de Bandeja/)).toBeVisible({ timeout: 5000 })
 
-    const inputs = page.locator('input[type=number]')
+    const inputs = page.locator('form input[type=number]')
     await inputs.nth(0).fill('50')
     await inputs.nth(1).fill('2')
     await nextFromStep2(page).click()

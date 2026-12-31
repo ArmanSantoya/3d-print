@@ -16,6 +16,8 @@ export default defineConfig({
   },
 
   projects: [
+    // Cálculos puros: no necesitan sesión
+    { name: 'engine', testMatch: '**/engine.spec.ts' },
     // El setup corre primero y guarda la sesión autenticada
     {
       name: 'setup',
@@ -23,6 +25,7 @@ export default defineConfig({
     },
     {
       name: 'chromium',
+      testIgnore: '**/engine.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/session.json',

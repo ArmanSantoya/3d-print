@@ -7,4 +7,6 @@ Aprobado el 31-12-2026 con lo propuesto: mínimo $5.000, fallas 10%, mano de obr
 - [x] Fase 3 — Snapshot y validación (falta correr quote_snapshot.sql en Supabase)
 - [x] Fase 4 — Presentación
 - [x] Fase 5 — Fallas, mano de obra y cobro mínimo
-- [ ] Verificación final
+- [x] Pruebas de cálculo (5 de 5)
+- [ ] Correr quote_snapshot.sql en Supabase
+- [ ] Suite E2E con sesión y revisión en pantalla

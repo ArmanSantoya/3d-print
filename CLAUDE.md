@@ -109,7 +109,7 @@ src/
 
 ## Tests E2E (Playwright)
 
-- Suites en `e2e/`: `auth.spec.ts`, `reload.spec.ts` (regresión FIX-01), `calculator.spec.ts`
+- Suites en `e2e/`: `auth.spec.ts`, `reload.spec.ts` (regresión FIX-01), `calculator.spec.ts`, `engine.spec.ts` (cálculos, sin sesión: `npx playwright test --project=engine`)
 - Setup en `e2e/setup/auth.setup.ts` — inicia sesión y guarda `e2e/.auth/session.json`
 - Credenciales del usuario de test en `.env.local` como `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` (nunca commitear)
 - `baseURL: 'http://localhost:5173'` — las rutas usan paths completos como `/3d-print/calculator`

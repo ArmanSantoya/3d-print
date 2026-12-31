@@ -18,4 +18,5 @@ honorarios pasa de 15,25% a 16%.
 
 ## Estado
 
-Pendiente de aprobación del plan.
+Implementado en la rama `fix/FIX-02-calculos`. Pendiente: crear la columna `quote_snapshot` en Supabase
+y probar en pantalla antes de desplegar.
