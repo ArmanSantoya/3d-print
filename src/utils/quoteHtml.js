@@ -20,8 +20,10 @@ export const buildQuotationHtml = ({ quote, projectName = '', serviceDesc = '', 
     .join('');
 
   const extras = [
+    quote.laborValue > 0 && line('Preparación y acabado', quote.laborValue),
     quote.designFeeValue > 0 && line('Recargo por diseño', quote.designFeeValue),
     quote.additionalServiceValue > 0 && line(serviceDesc.trim() || 'Servicio adicional', quote.additionalServiceValue),
+    quote.minimumAdjustment > 0 && line('Ajuste por pedido mínimo', quote.minimumAdjustment),
   ].filter(Boolean);
 
   const lines = [

@@ -63,14 +63,15 @@ src/
 
 ### Fórmula de precio
 1. `subtotal` = materialCost + electricityCost + machineCost (por bandeja, en `costCalculator.js`)
-2. `subtotalWithMargin` = subtotal × (1 + margin/100)
-3. `brutoAmount` = subtotalWithMargin / (1 − retentionRate)  ← retención Boleta de Honorarios
-4. `totalRounded` = roundTo50(brutoAmount)  ← redondeo a múltiplo de $50 CLP
+2. `priceWithMargin` = subtotal × (1 + failurePercent/100) × (1 + margin/100)
+3. `liquidAmount` = Σ priceWithMargin + mano de obra + diseño + servicio + ajuste por pedido mínimo
+4. `totalRounded` = roundTo50(liquidAmount / (1 − retentionRate))  ← es lo que se muestra y se guarda
+5. `retentionAmount` = totalRounded − liquidAmount  ← así las líneas del PDF suman
 
 ### Reglas inamovibles
 - **El PDF NO debe mostrar el porcentaje de margen** — es información interna, nunca visible al cliente.
 - Las primitivas (`calculateTrayDetails`, `roundTo50`) viven en `costCalculator.js`. La orquestación completa de cotización (`calculateQuote`) vive en `pricingEngine.js`. No duplicar lógica en componentes.
-- La **retención** se aplica sobre el `liquidAmount` (suma de precios por bandeja con margen). El margen se aplica por bandeja para que las filas del PDF sumen exactamente al subtotal mostrado.
+- La **retención** se aplica sobre el `liquidAmount`. El margen se aplica por bandeja para que las filas del PDF sumen exactamente al subtotal mostrado.
 - Los precios son en **CLP** (pesos chilenos). No agregar separadores de miles con punto — usar `toLocaleString('es-CL')`.
 
 ### Config
@@ -78,7 +79,8 @@ src/
 - `defaultConfig` en `src/config.js` es el fallback.
 - La lectura, migración y escritura del config se hace **exclusivamente** a través de `useConfig()` en `src/hooks/useConfig.js`. No leer ni escribir `localStorage` directamente en componentes.
 - Las migraciones de schema viven en `migrateConfig()` (exportada desde `useConfig.js`).
-- El margen por defecto es 30%. La retención por defecto es 15.25% (Boleta de Honorarios Chile).
+- El margen por defecto es 30%. La retención sigue el año (`retentionForDate` en `config.js`: 2026 15,25%, 2027 16%, 2028+ 17%).
+- Cada proyecto guardado lleva `quote_snapshot` (jsonb): detalle y PDF usan ese snapshot, no la config actual.
 
 ---
 
@@ -129,7 +131,7 @@ src/
 
 ## Qué NO hacer
 
-- No crear una segunda copia de `costCalculator.js` en `src/components/utils/` — ya existe y está desactualizada, debe eliminarse si aún está presente.
+- No crear una segunda copia de `costCalculator.js` en `src/components/utils/`.
 - No modificar la fórmula de retención o margen directamente en componentes — toda la lógica va en `pricingEngine.js`.
 - No exponer `config.margin` en el PDF ni en ningún componente visible al cliente.
 - No cambiar el `basename` del Router sin actualizar también `vite.config.js` y el campo `homepage` en `package.json`.

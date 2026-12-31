@@ -115,6 +115,30 @@ export default function Settings({ config, setConfig, saveConfig }) {
       {/* Otros */}
       <div className="settings-section">
         <h4>Otros</h4>
+        <label>Impresiones fallidas (% sobre el costo):</label>
+        <input
+          type="number"
+          min="0"
+          value={config.failurePercent ?? 0}
+          onChange={e => handleSimpleChange('failurePercent', e.target.value)}
+        />
+
+        <label>Mano de obra por cotización (CLP):</label>
+        <input
+          type="number"
+          min="0"
+          value={config.laborFee ?? 0}
+          onChange={e => handleSimpleChange('laborFee', e.target.value)}
+        />
+
+        <label>Cobro mínimo sin retención (CLP):</label>
+        <input
+          type="number"
+          min="0"
+          value={config.minimumCharge ?? 0}
+          onChange={e => handleSimpleChange('minimumCharge', e.target.value)}
+        />
+
         <label>Coste diseño (CLP):</label>
         <input
           type="number"

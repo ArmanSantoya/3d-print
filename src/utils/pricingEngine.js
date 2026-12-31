@@ -6,7 +6,7 @@ import { calculateTrayDetails, roundTo50 } from './costCalculator';
  * sumen exactamente al subtotal mostrado al cliente.
  *
  * Se cumple siempre:
- *   traysAmount + designFeeValue + additionalServiceValue = liquidAmount
+ *   traysAmount + laborValue + designFeeValue + additionalServiceValue + minimumAdjustment = liquidAmount
  *   liquidAmount + retentionAmount + roundingAmount = totalRounded
  *
  * @param {Array}  trayData
@@ -15,6 +15,9 @@ import { calculateTrayDetails, roundTo50 } from './costCalculator';
  */
 export const calculateQuote = (trayData, config, { includeDesign = false, applyRetention = true, additionalServiceAmount = 0 } = {}) => {
   const marginPercent = Number(config.margin) || 0;
+  const failurePercent = Math.max(0, Number(config.failurePercent) || 0);
+  const laborFee = Math.max(0, Math.round(Number(config.laborFee) || 0));
+  const minimumCharge = Math.max(0, Math.round(Number(config.minimumCharge) || 0));
   const rate = Number(config.retentionRate ?? 0.1525);
   const retentionRate = rate >= 0 && rate < 1 ? rate : 0.1525;
   const designFeeValue = includeDesign ? Math.max(0, Number(config.designFee ?? 5000) || 0) : 0;
@@ -30,7 +33,7 @@ export const calculateQuote = (trayData, config, { includeDesign = false, applyR
       material: tray.material || '',
       printer: tray.printer || '',
       ...breakdown,
-      priceWithMargin: Math.round(breakdown.subtotal * (1 + marginPercent / 100)),
+      priceWithMargin: Math.round(breakdown.subtotal * (1 + failurePercent / 100) * (1 + marginPercent / 100)),
     };
   });
 
@@ -38,7 +41,11 @@ export const calculateQuote = (trayData, config, { includeDesign = false, applyR
   // Suma de precios por bandeja con margen aplicado individualmente.
   // Usar este valor (no subtotalBase * factor) garantiza que las filas del PDF sumen al subtotal.
   const traysAmount = trayRows.reduce((s, r) => s + r.priceWithMargin, 0);
-  const liquidAmount = traysAmount + designFeeValue + additionalServiceValue;
+  // Sin costo de impresión no hay cotización: no se cobran mano de obra ni mínimo
+  const laborValue = traysAmount > 0 ? laborFee : 0;
+  const baseAmount = traysAmount + laborValue + designFeeValue + additionalServiceValue;
+  const minimumAdjustment = baseAmount > 0 ? Math.max(0, minimumCharge - baseAmount) : 0;
+  const liquidAmount = baseAmount + minimumAdjustment;
 
   const totalRounded = roundTo50(applyRetention ? liquidAmount / (1 - retentionRate) : liquidAmount);
   // La retención es la diferencia con el total redondeado, para que las líneas sumen
@@ -53,6 +60,9 @@ export const calculateQuote = (trayData, config, { includeDesign = false, applyR
     retentionRate,
     subtotalBase: Math.round(subtotalBase),
     traysAmount,
+    failurePercent,
+    laborValue,
+    minimumAdjustment,
     designFeeValue,
     additionalServiceValue,
     liquidAmount,

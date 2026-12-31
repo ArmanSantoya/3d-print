@@ -39,6 +39,13 @@ export const migrateConfig = (config, date = new Date()) => {
     config = { ...config, maintenancePercent: defaultConfig.maintenancePercent };
   }
 
+  // cobros por fallas, mano de obra y mínimo (FIX-02)
+  for (const key of ['failurePercent', 'laborFee', 'minimumCharge']) {
+    if (config[key] == null) {
+      config = { ...config, [key]: defaultConfig[key] };
+    }
+  }
+
   // Una tasa oficial guardada sigue al año en curso; un valor propio se respeta
   if (config.retentionRate == null || OFFICIAL_RETENTION_RATES.includes(config.retentionRate)) {
     config = { ...config, retentionRate: retentionForDate(date) };

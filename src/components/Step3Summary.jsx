@@ -148,6 +148,12 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         </div>
       </div>
 
+      {quote.minimumAdjustment > 0 && (
+        <p style={{ color: '#666' }}>
+          Incluye ajuste por pedido mínimo: ${quote.minimumAdjustment.toLocaleString('es-CL')}
+        </p>
+      )}
+
       <QuoteOptions options={quoteOptions} onChange={updateQuoteOption} config={config} />
 
       {/* Cálculo Final */}

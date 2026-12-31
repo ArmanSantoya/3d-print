@@ -33,6 +33,9 @@ export const defaultConfig = {
 
   margin: 30,                    // % de ganancia sobre subtotal
   retentionRate: retentionForDate(), // Retención para Boletas de Honorarios
+  failurePercent: 10,            // % sobre el costo de cada bandeja por impresiones fallidas
+  laborFee: 0,                   // CLP de mano de obra por cotización, sin margen
+  minimumCharge: 5000,           // CLP líquidos mínimos por cotización
   designFee: 5000,               // CLP fijo por diseño
   maintenancePercent: 20         // % del costo base reservado para mantenimiento de impresoras
 };
