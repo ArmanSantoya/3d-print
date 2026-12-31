@@ -147,7 +147,7 @@ export default function PdfGenerator({ trayData, config, projectName = '' }) {
               checked={includeRetention}
               onChange={(e) => setIncludeRetention(e.target.checked)}
             />
-            <span>Aplicar retención 15,25% (Boleta de Honorarios)</span>
+            <span>Aplicar retención {((config.retentionRate ?? 0) * 100).toLocaleString('es-CL')}% (Boleta de Honorarios)</span>
           </label>
         </div>
         <div className="pdf-panel-option pdf-panel-service">

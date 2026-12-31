@@ -1,4 +1,19 @@
+// Retención de boletas de honorarios según el año (Ley 21.133)
+export const OFFICIAL_RETENTION_RATES = [0.145, 0.1525, 0.16, 0.17];
+
+export const retentionForDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  if (year <= 2025) return 0.145;
+  if (year === 2026) return 0.1525;
+  if (year === 2027) return 0.16;
+  return 0.17;
+};
+
+export const CONFIG_VERSION = 2;
+
 export const defaultConfig = {
+  configVersion: CONFIG_VERSION,
+
   materials: {
     PLA: 16000,
     PETG: 20000,
@@ -13,11 +28,11 @@ export const defaultConfig = {
   },
 
   electricity: {
-    pricePerKwh: 150       // CLP/kWh
+    pricePerKwh: 243.3     // CLP/kWh (Enel BT1 Ñuñoa, con IVA)
   },
 
   margin: 30,                    // % de ganancia sobre subtotal
-  retentionRate: 0.1525,         // 15.25% Retención para Boletas de Honorarios
+  retentionRate: retentionForDate(), // Retención para Boletas de Honorarios
   designFee: 5000,               // CLP fijo por diseño
   maintenancePercent: 20         // % del costo base reservado para mantenimiento de impresoras
 };

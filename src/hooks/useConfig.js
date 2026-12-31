@@ -1,9 +1,9 @@
 import { useState, useCallback } from 'react';
-import { defaultConfig } from '../config';
+import { defaultConfig, retentionForDate, OFFICIAL_RETENTION_RATES, CONFIG_VERSION } from '../config';
 
 const STORAGE_KEY = 'config';
 
-export const migrateConfig = (config) => {
+export const migrateConfig = (config, date = new Date()) => {
   // consumptionKw por impresora vivía en electricity — ahora vive en printers
   if (config.electricity?.consumptionKw && !config.printers) {
     config = {
@@ -31,12 +31,25 @@ export const migrateConfig = (config) => {
   // iva → retentionRate (Boletas de Honorarios)
   if (config.iva && !config.retentionRate) {
     const { iva, ...rest } = config;
-    config = { ...rest, retentionRate: 0.1525 };
+    config = { ...rest, retentionRate: retentionForDate(date) };
   }
 
   // reserva de mantenimiento (FEAT-03)
   if (config.maintenancePercent == null) {
     config = { ...config, maintenancePercent: defaultConfig.maintenancePercent };
+  }
+
+  // Una tasa oficial guardada sigue al año en curso; un valor propio se respeta
+  if (config.retentionRate == null || OFFICIAL_RETENTION_RATES.includes(config.retentionRate)) {
+    config = { ...config, retentionRate: retentionForDate(date) };
+  }
+
+  // Tarifa eléctrica anterior por defecto (150) → vigente. Se aplica una sola vez.
+  if ((config.configVersion ?? 1) < CONFIG_VERSION) {
+    if (config.electricity?.pricePerKwh === 150) {
+      config = { ...config, electricity: { ...config.electricity, pricePerKwh: defaultConfig.electricity.pricePerKwh } };
+    }
+    config = { ...config, configVersion: CONFIG_VERSION };
   }
 
   return config;
