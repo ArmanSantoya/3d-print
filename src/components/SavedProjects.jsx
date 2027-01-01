@@ -233,6 +233,14 @@ export default function SavedProjects() {
                   >
                     🔍 Ver Detalle
                   </button>
+                  {selectedProject.status === 'draft' && (
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => navigate(`/project/${selectedProject.id}/edit`)}
+                    >
+                      ✏️ Editar
+                    </button>
+                  )}
                   {selectedProject.status !== 'paid' && (
                     <button
                       className="btn btn-primary"

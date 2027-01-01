@@ -53,6 +53,7 @@ src/
     Settings.jsx             # configuración de precios (persiste en localStorage)
     AdminUsers.jsx           # gestión de usuarios (solo super admin)
     ProjectDetail.jsx        # vista de detalle de proyecto guardado (/project/:id)
+    EditProject.jsx          # edición de un borrador (/project/:id/edit); reutiliza MultiStepForm
     Home.jsx                 # dashboard home — lista últimos 5 proyectos, navega a /project/:id
     SavedProjects.jsx        # listado de proyectos + panel inline + botón Ver Detalle
 ```

@@ -321,6 +321,11 @@ export default function ProjectDetail() {
         <button className="btn btn-secondary" onClick={() => navigate('/saved-projects')}>
           <MdArrowBack size={16} /> Volver
         </button>
+        {project.status === 'draft' && (
+          <button className="btn btn-primary" onClick={() => navigate(`/project/${id}/edit`)}>
+            Editar
+          </button>
+        )}
         {!snapshot && !withoutReceipt && project.liquid_cost != null && (
           <button className="btn btn-secondary" onClick={handleMarkWithoutReceipt}>
             Se cobró sin boleta

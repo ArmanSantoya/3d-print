@@ -1,23 +1,14 @@
 import { useState, useCallback } from 'react';
 import { DEFAULT_QUOTE_OPTIONS } from '../utils/quoteOptions';
+import { defaultTray } from '../utils/tray';
 
-const DEFAULT_TRAY = (index) => ({
-  name: `Bandeja ${index + 1}`,
-  weight: '',
-  time: '',
-  material: 'PLA',
-  printer: 'P1S',
-  hours: 0,
-  minutes: 0,
-});
-
-export const useQuoteForm = () => {
+export const useQuoteForm = (initial) => {
   const [step, setStep] = useState(1);
   const [exiting, setExiting] = useState(false);
-  const [trayCount, setTrayCountState] = useState(0);
-  const [trayData, setTrayData] = useState([]);
-  const [projectName, setProjectName] = useState('');
-  const [quoteOptions, setQuoteOptions] = useState(DEFAULT_QUOTE_OPTIONS);
+  const [trayData, setTrayData] = useState(initial?.trayData ?? []);
+  const [projectName, setProjectName] = useState(initial?.projectName ?? '');
+  const [quoteOptions, setQuoteOptions] = useState(initial?.quoteOptions ?? DEFAULT_QUOTE_OPTIONS);
+  const trayCount = trayData.length;
 
   const updateQuoteOption = useCallback((key, value) => {
     setQuoteOptions((prev) => ({ ...prev, [key]: value }));
@@ -31,11 +22,18 @@ export const useQuoteForm = () => {
     }, 300);
   }, []);
 
-  // Actualiza la cantidad de bandejas e inicializa el array automáticamente.
+  // Cambia la cantidad de bandejas conservando los datos ya ingresados.
   const setTrayCount = useCallback((count) => {
-    const n = parseInt(count, 10) || 0;
-    setTrayCountState(n);
-    setTrayData(Array.from({ length: n }, (_, i) => DEFAULT_TRAY(i)));
+    const n = Math.max(0, parseInt(count, 10) || 0);
+    setTrayData((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? defaultTray(i)));
+  }, []);
+
+  const addTray = useCallback(() => {
+    setTrayData((prev) => [...prev, defaultTray(prev.length)]);
+  }, []);
+
+  const removeTray = useCallback((index) => {
+    setTrayData((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
   // Actualiza un campo de texto/select de una bandeja específica.
@@ -67,11 +65,10 @@ export const useQuoteForm = () => {
 
   // Reinicia todas las bandejas a valores vacíos manteniendo el conteo actual.
   const resetTrays = useCallback(() => {
-    setTrayData((prev) => prev.map((_, i) => DEFAULT_TRAY(i)));
+    setTrayData((prev) => prev.map((_, i) => defaultTray(i)));
   }, []);
 
   const resetAndCreateNew = useCallback(() => {
-    setTrayCountState(0);
     setTrayData([]);
     setProjectName('');
     setQuoteOptions(DEFAULT_QUOTE_OPTIONS);
@@ -88,6 +85,8 @@ export const useQuoteForm = () => {
     updateQuoteOption,
     goToStep,
     setTrayCount,
+    addTray,
+    removeTray,
     setProjectName,
     updateTray,
     updateTrayTime,

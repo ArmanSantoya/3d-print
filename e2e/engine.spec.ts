@@ -5,6 +5,8 @@ import { buildQuotationHtml } from '../src/utils/quoteHtml'
 import { validateTray, validateConfig } from '../src/utils/validation'
 import { migrateConfig } from '../src/hooks/useConfig'
 import { isWithoutReceipt } from '../src/utils/receipt'
+import { formFromProject, configForEdit } from '../src/utils/editProject'
+import { buildSnapshot } from '../src/utils/quoteSnapshot'
 
 const config = { ...defaultConfig, retentionRate: 0.16 }
 const tray = { weight: 100, time: 4, material: 'PLA', printer: 'P1S' }
@@ -76,4 +78,26 @@ test('detecta proyectos cobrados sin boleta', () => {
   expect(isWithoutReceipt(snap(true))).toBe(false)
   expect(isWithoutReceipt({ liquid_cost: 185397, total_cost: 185397 })).toBe(true)
   expect(isWithoutReceipt({ liquid_cost: 185397, total_cost: 218758 })).toBe(false)
+})
+
+test('editar sin cambios conserva el monto guardado', () => {
+  const options = { includeDesign: true, applyRetention: false, additionalServiceAmount: 3000 }
+  const quote = calculateQuote([{ ...tray, time: 1.33 }], config, options)
+  const project = {
+    name: 'p',
+    total_cost: quote.totalRounded,
+    liquid_cost: quote.liquidAmount,
+    quote_snapshot: buildSnapshot(quote, config, 'pintado'),
+    details: [
+      { tray_name: 'a', weight_g: 100, time_hours: 1.33, material: 'PLA', printer: 'P1S' },
+      { tray_name: 'vacía', weight_g: 0, time_hours: 0, material: 'PLA', printer: 'P1S' },
+    ],
+  }
+  const form = formFromProject(project)
+  expect(form.trayData).toHaveLength(1)
+  expect(form.trayData[0]).toMatchObject({ hours: 1, minutes: 20 })
+
+  const newPrices = { ...config, margin: 80, materials: { ...config.materials, PLA: 99000 } }
+  expect(calculateQuote(form.trayData, configForEdit(project, newPrices), form.quoteOptions).totalRounded).toBe(quote.totalRounded)
+  expect(calculateQuote(form.trayData, configForEdit(project, newPrices, true), form.quoteOptions).totalRounded).toBeGreaterThan(quote.totalRounded)
 })

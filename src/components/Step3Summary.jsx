@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MdCheckCircle, MdArrowBack, MdAddCircle, MdSave, MdPictureAsPdf } from 'react-icons/md';
 import { useAuth } from '../context/AuthContext';
 import PdfGenerator from './PdfGenerator';
@@ -8,8 +9,9 @@ import { projectsApi } from '../utils/database';
 import { useAsync } from '../hooks/useAsync';
 import { buildSnapshot } from '../utils/quoteSnapshot';
 
-export default function Step3Summary({ trayData = [], config = {}, projectName = '', quoteOptions, updateQuoteOption, prevStep, resetAndCreateNew }) {
+export default function Step3Summary({ trayData = [], config = {}, projectName = '', quoteOptions, updateQuoteOption, prevStep, resetAndCreateNew, editProject, useCurrentPrices, setUseCurrentPrices }) {
   const { user, hasAccess } = useAuth();
+  const navigate = useNavigate();
   const [saveMessage, setSaveMessage] = useState('');
   const { loading: isSaving, execute: runSave } = useAsync();
 
@@ -24,13 +26,18 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
       return;
     }
 
+    if (editProject) {
+      const before = editProject.total_cost.toLocaleString('es-CL');
+      const after = calculateQuote(trayData, config, quoteOptions).totalRounded.toLocaleString('es-CL');
+      if (before !== after && !window.confirm(`El monto cambia de $${before} a $${after}. ¿Guardar los cambios?`)) return;
+    }
+
     const result = await runSave(async () => {
-      const totalWeight = trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0);
+      const totalWeight = Math.round(trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0) * 100) / 100;
       const totalTime = trayData.reduce((sum, tray) => sum + (Number(tray.time) || 0), 0);
 
       const projectData = {
         name: projectName,
-        status: 'draft',
         weight_total_g: totalWeight,
         time_total_hours: totalTime,
         material_used_g: totalWeight,
@@ -49,9 +56,18 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         cost: row.subtotal
       }));
 
-      await projectsApi.saveWithDetails(projectData, details, user.id);
+      if (editProject) {
+        await projectsApi.updateWithDetails(editProject.id, projectData, details);
+      } else {
+        await projectsApi.saveWithDetails({ ...projectData, status: 'draft' }, details, user.id);
+      }
       return 'ok';
     });
+
+    if (result && editProject) {
+      navigate(`/project/${editProject.id}`);
+      return;
+    }
 
     setSaveMessage(result ? 'Proyecto guardado exitosamente' : 'Error al guardar el proyecto');
   };
@@ -71,7 +87,7 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
     return parts.join(' ');
   };
 
-  const totalWeight = trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0);
+  const totalWeight = Math.round(trayData.reduce((sum, tray) => sum + (Number(tray.weight) || 0), 0) * 100) / 100;
   const totalTime = trayData.reduce((sum, tray) => sum + (Number(tray.time) || 0), 0);
   const quote = calculateQuote(trayData, config, quoteOptions);
   const { trayRows, subtotalBase, liquidAmount, marginPercent, retentionRate, retentionAmount, totalRounded } = quote;
@@ -154,6 +170,17 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         </p>
       )}
 
+      {editProject && (editProject.quote_snapshot ? (
+        <label className="pdf-panel-option">
+          <input type="checkbox" className="checkbox-block" checked={useCurrentPrices} onChange={(e) => setUseCurrentPrices(e.target.checked)} />
+          <span>Usar precios actuales</span>
+        </label>
+      ) : (
+        <p style={{ color: '#c62828', fontWeight: 600 }}>
+          Este proyecto no guardó sus precios: se recalcula con los actuales. Monto guardado: ${editProject.total_cost.toLocaleString('es-CL')}
+        </p>
+      ))}
+
       <QuoteOptions options={quoteOptions} onChange={updateQuoteOption} config={config} />
 
       {/* Cálculo Final */}
@@ -227,14 +254,16 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
           <MdArrowBack size={20} />
           Atrás
         </button>
-        <button 
-          type="button" 
-          className="btn btn-secondary" 
-          onClick={resetAndCreateNew}
-        >
-          <MdAddCircle size={20} />
-          Nueva Cotización
-        </button>
+        {!editProject && (
+          <button 
+            type="button" 
+            className="btn btn-secondary" 
+            onClick={resetAndCreateNew}
+          >
+            <MdAddCircle size={20} />
+            Nueva Cotización
+          </button>
+        )}
         {hasAccess && (
           <button 
             type="button"
@@ -243,7 +272,7 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
             disabled={isSaving || totalRounded <= 0}
           >
             <MdSave size={20} />
-            {isSaving ? 'Guardando...' : 'Guardar Proyecto'}
+            {isSaving ? 'Guardando...' : editProject ? 'Guardar cambios' : 'Guardar Proyecto'}
           </button>
         )}
         <PdfGenerator quote={quote} projectName={projectName} serviceDesc={quoteOptions.serviceDesc} />

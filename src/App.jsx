@@ -3,6 +3,7 @@ import Settings from './components/Settings';
 import MultiStepForm from './components/MultiStepForm';
 import SavedProjects from './components/SavedProjects';
 import ProjectDetail from './components/ProjectDetail';
+import EditProject from './components/EditProject';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import AdminUsers from './components/AdminUsers';
@@ -105,6 +106,20 @@ export default function App() {
                 element={
                   <DashboardLayout>
                     <ProjectDetail />
+                  </DashboardLayout>
+                }
+              />
+            }
+          />
+
+          <Route
+            path="/project/:id/edit"
+            element={
+              <ProtectedRoute
+                requiresDashboardAccess={true}
+                element={
+                  <DashboardLayout>
+                    <EditProject />
                   </DashboardLayout>
                 }
               />

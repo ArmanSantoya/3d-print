@@ -170,6 +170,33 @@ export const projectsApi = {
     return { ...project, details: savedDetails }
   },
 
+  // Update an unpaid project and replace its trays.
+  // New trays are inserted before the old ones are removed, so a failure loses nothing.
+  async updateWithDetails(id, projectData, details) {
+    const { data: old, error: oldError } = await supabase
+      .from('project_details')
+      .select('id')
+      .eq('project_id', id)
+    if (oldError) throw oldError
+
+    const { error: insertError } = await supabase
+      .from('project_details')
+      .insert(details.map(detail => ({ ...detail, project_id: id })))
+    if (insertError) throw insertError
+
+    if (old.length) {
+      const { data: removed, error: deleteError } = await supabase
+        .from('project_details')
+        .delete()
+        .in('id', old.map(d => d.id))
+        .select('id')
+      if (deleteError) throw deleteError
+      if (removed.length !== old.length) throw new Error('No se pudieron reemplazar las bandejas')
+    }
+
+    return this.update(id, projectData)
+  },
+
   // Mark project as paid and deduct materials
   async markAsPaid(id) {
     const project = await this.getWithDetails(id)

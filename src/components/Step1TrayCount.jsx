@@ -1,11 +1,11 @@
 import { MdCreateNewFolder } from 'react-icons/md';
 
-export default function Step1TrayCount({ trayCount, setTrayCount, projectName, setProjectName, nextStep }) {
+export default function Step1TrayCount({ trayCount, setTrayCount, projectName, setProjectName, isEditing, nextStep }) {
   return (
     <div>
       <h2 className="step-title">
         <MdCreateNewFolder size={28} />
-        Crear nuevo Proyecto
+        {isEditing ? 'Editar Proyecto' : 'Crear nuevo Proyecto'}
       </h2>
 
       <div className="form-row full">
@@ -21,19 +21,23 @@ export default function Step1TrayCount({ trayCount, setTrayCount, projectName, s
         </div>
       </div>
 
-      <div className="form-row">
-        <div className="form-group">
-          <label className="form-label">Cantidad de Bandejas</label>
-          <input
-            type="number"
-            className="form-input"
-            min="1"
-            value={trayCount}
-            onChange={(e) => setTrayCount(e.target.value)}
-            placeholder="2"
-          />
+      {isEditing ? (
+        <p>{trayCount} bandejas. Puedes agregar o quitar en el paso siguiente.</p>
+      ) : (
+        <div className="form-row">
+          <div className="form-group">
+            <label className="form-label">Cantidad de Bandejas</label>
+            <input
+              type="number"
+              className="form-input"
+              min="1"
+              value={trayCount}
+              onChange={(e) => setTrayCount(e.target.value)}
+              placeholder="2"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="button-group">
         <button
