@@ -165,14 +165,20 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
         marginTop: '1.5rem',
         textAlign: 'center'
       }}>
+        {quote.applyRetention ? (
+          <>
+            <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', fontWeight: '600', color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Retención Boleta de Honorarios ({(retentionRate * 100).toFixed(2)}%)
+            </p>
+            <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.95rem', color: '#666' }}>
+              ${retentionAmount.toLocaleString('es-CL')}
+            </p>
+          </>
+        ) : (
+          <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.95rem', color: '#666' }}>No se cobra como boleta</p>
+        )}
         <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', fontWeight: '600', color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Retención Boleta de Honorarios ({(retentionRate * 100).toFixed(2)}%)
-        </p>
-        <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.95rem', color: '#666' }}>
-          ${retentionAmount.toLocaleString('es-CL')}
-        </p>
-        <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', fontWeight: '600', color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Monto Bruto a Facturar
+          {quote.applyRetention ? 'Monto Bruto a Facturar' : 'Monto a Cobrar'}
         </p>
         <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#f57c00' }}>
           ${totalRounded.toLocaleString('es-CL')}

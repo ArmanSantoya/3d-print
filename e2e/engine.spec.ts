@@ -4,6 +4,7 @@ import { calculateQuote } from '../src/utils/pricingEngine'
 import { buildQuotationHtml } from '../src/utils/quoteHtml'
 import { validateTray, validateConfig } from '../src/utils/validation'
 import { migrateConfig } from '../src/hooks/useConfig'
+import { isWithoutReceipt } from '../src/utils/receipt'
 
 const config = { ...defaultConfig, retentionRate: 0.16 }
 const tray = { weight: 100, time: 4, material: 'PLA', printer: 'P1S' }
@@ -67,4 +68,12 @@ test('validación de entradas', () => {
   expect(validateTray({ weight: 100, time: 1, hours: 1, minutes: 0 })).toBeNull()
   expect(validateConfig({ ...config, retentionRate: 15.25 })).toBeTruthy()
   expect(validateConfig(config)).toBeNull()
+})
+
+test('detecta proyectos cobrados sin boleta', () => {
+  const snap = (applyRetention: boolean) => ({ quote_snapshot: { quote: { applyRetention } } })
+  expect(isWithoutReceipt(snap(false))).toBe(true)
+  expect(isWithoutReceipt(snap(true))).toBe(false)
+  expect(isWithoutReceipt({ liquid_cost: 185397, total_cost: 185397 })).toBe(true)
+  expect(isWithoutReceipt({ liquid_cost: 185397, total_cost: 218758 })).toBe(false)
 })

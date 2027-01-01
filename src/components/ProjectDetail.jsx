@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import PdfGenerator from './PdfGenerator'
 import QuoteOptions from './QuoteOptions'
 import { calculateQuote } from '../utils/pricingEngine'
+import { isWithoutReceipt } from '../utils/receipt'
 import { DEFAULT_QUOTE_OPTIONS } from '../utils/quoteOptions'
 import '../styles/savedProjects.css'
 import '../styles/projectDetail.css'
@@ -89,6 +90,18 @@ export default function ProjectDetail() {
     }
   }
 
+  const handleMarkWithoutReceipt = async () => {
+    const amount = project.liquid_cost.toLocaleString('es-CL')
+    if (!window.confirm(`¿Registrar que se cobró $${amount} sin boleta?`)) return
+    try {
+      const updated = await projectsApi.update(id, { total_cost: project.liquid_cost })
+      if (!updated) throw new Error('sin cambios')
+      setProject((prev) => ({ ...prev, ...updated }))
+    } catch {
+      alert('❌ Error al actualizar el proyecto')
+    }
+  }
+
   const handleDelete = async () => {
     if (!window.confirm('¿Eliminar este proyecto? Esta acción no se puede deshacer.')) return
     try {
@@ -139,7 +152,11 @@ export default function ProjectDetail() {
     material: d.material,
     printer: d.printer,
   }))
-  const pdfQuote = snapshot?.quote ?? calculateQuote(trayDataForPdf, config, quoteOptions)
+  const withoutReceipt = isWithoutReceipt(project)
+  const pdfQuote = snapshot?.quote ?? calculateQuote(trayDataForPdf, config, {
+    ...quoteOptions,
+    applyRetention: quoteOptions.applyRetention && !withoutReceipt,
+  })
 
   return (
     <div className="project-detail-page">
@@ -262,16 +279,28 @@ export default function ProjectDetail() {
 
       {/* Bloque final prominente */}
       <div className="project-detail-final-block">
-        <p className="project-detail-final-label">
-          Retención Boleta de Honorarios ({(retentionRate * 100).toFixed(2)}%)
-        </p>
-        <p className="project-detail-final-amount">
-          ${Math.round(retentionAmount).toLocaleString('es-CL')}
-        </p>
-        <p className="project-detail-bruto-label">Monto Bruto a Facturar</p>
-        <p className="project-detail-bruto-value">
-          ${project.total_cost.toLocaleString('es-CL')}
-        </p>
+        {withoutReceipt ? (
+          <>
+            <p className="project-detail-final-label">No se cobró como boleta</p>
+            <p className="project-detail-bruto-label">Monto cobrado</p>
+            <p className="project-detail-bruto-value">
+              ${project.total_cost.toLocaleString('es-CL')}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="project-detail-final-label">
+              Retención Boleta de Honorarios ({(retentionRate * 100).toFixed(2)}%)
+            </p>
+            <p className="project-detail-final-amount">
+              ${Math.round(retentionAmount).toLocaleString('es-CL')}
+            </p>
+            <p className="project-detail-bruto-label">Monto Bruto a Facturar</p>
+            <p className="project-detail-bruto-value">
+              ${project.total_cost.toLocaleString('es-CL')}
+            </p>
+          </>
+        )}
       </div>
 
       {!snapshot && (
@@ -292,6 +321,11 @@ export default function ProjectDetail() {
         <button className="btn btn-secondary" onClick={() => navigate('/saved-projects')}>
           <MdArrowBack size={16} /> Volver
         </button>
+        {!snapshot && !withoutReceipt && project.liquid_cost != null && (
+          <button className="btn btn-secondary" onClick={handleMarkWithoutReceipt}>
+            Se cobró sin boleta
+          </button>
+        )}
         {project.status !== 'paid' && (
           <button className="btn btn-primary" onClick={handleMarkAsPaid}>
             <MdCheckCircle size={16} /> Marcar como Pagado
