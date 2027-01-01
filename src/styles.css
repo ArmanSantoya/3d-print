@@ -511,6 +511,7 @@ button {
   padding: 12px;
   border-radius: 8px;
   background: #fff;
+  color: #202124;
 }
 
 .pdf-panel.visible {
