@@ -6,4 +6,4 @@ Que recargar la página conserve la sesión y los permisos, y que "Cerrar sesió
 
 ## Estado
 
-Aprobado e implementado. Pendiente de prueba con sesión iniciada y publicación.
+Implementado, probado en local (recargas y cierre de sesión) y publicado el 01-01-2027.

@@ -63,7 +63,7 @@ export default function Step2TrayInputs({ trayData, updateTray, updateTrayTime, 
             <input
               type="number"
               className="form-input"
-              step="0.1"
+              step="any"
               min="0"
               value={currentTray.weight}
               onChange={(e) => updateTray(index, 'weight', e.target.value)}
