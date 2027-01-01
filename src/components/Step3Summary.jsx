@@ -10,7 +10,7 @@ import { useAsync } from '../hooks/useAsync';
 import { buildSnapshot } from '../utils/quoteSnapshot';
 
 export default function Step3Summary({ trayData = [], config = {}, projectName = '', quoteOptions, updateQuoteOption, prevStep, resetAndCreateNew, editProject, useCurrentPrices, setUseCurrentPrices }) {
-  const { user, hasAccess } = useAuth();
+  const { user, hasAccess, loadingAccess, accessError, retryAccess } = useAuth();
   const navigate = useNavigate();
   const [saveMessage, setSaveMessage] = useState('');
   const { loading: isSaving, execute: runSave } = useAsync();
@@ -213,7 +213,14 @@ export default function Step3Summary({ trayData = [], config = {}, projectName =
       </div>
 
       {/* Mensajes */}
-      {!hasAccess && (
+      {accessError && (
+        <p role="alert" style={{ textAlign: 'center', color: '#c62828' }}>
+          No se pudieron verificar tus permisos.{' '}
+          <button type="button" className="btn btn-secondary" onClick={retryAccess}>Reintentar</button>
+        </p>
+      )}
+
+      {!hasAccess && !loadingAccess && !accessError && (
         <div style={{
           marginTop: '1rem',
           padding: '1rem',

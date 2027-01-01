@@ -8,80 +8,31 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const {
-    hasAccess,
-    isSuperAdmin,
-    loadingAccess,
-    check: checkUserAccess,
-    reset: resetPermissions,
-    lastCheckedUserIdRef,
-  } = usePermissionCheck()
+  const { hasAccess, isSuperAdmin, accessError, loadingAccess, retryAccess } = usePermissionCheck(user)
 
   useEffect(() => {
-    let mounted = true
+    // Red de seguridad: si no llega ningún evento de auth, liberar la UI.
+    const timeoutId = setTimeout(() => setLoading(false), 5000)
 
-    // Red de seguridad global: si por cualquier motivo no llega a ejecutarse
-    // setLoading(false), liberamos la UI a los 5s para no bloquearla.
-    const timeoutId = setTimeout(() => {
-      if (mounted) {
-        setLoading(false)
-        resetPermissions()
-      }
-    }, 5000)
-
-    // onAuthStateChange dispara INITIAL_SESSION automaticamente al suscribirse,
-    // asi que NO duplicamos con un getSession() manual (eso provocaba dobles
-    // checkUserAccess y posibles race conditions).
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return
-        console.log('Auth event:', event)
-        const userData = session?.user || null
-
-        // Siempre actualizamos el usuario en estado, sin importar el evento.
-        setUser(userData)
-
-        // TOKEN_REFRESHED y USER_UPDATED no son eventos de inicialización.
-        // Salimos ANTES del try/finally para no cancelar el timeout de seguridad
-        // ni llamar setLoading(false) prematuramente. En un hard reload el cliente
-        // Supabase puede disparar TOKEN_REFRESHED antes que INITIAL_SESSION; si
-        // el finally corriera aquí mataría el safety-timeout justo antes de que
-        // checkUserAccess empiece, dejando la UI colgada sin red de rescate.
-        if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return
-
-        try {
-          // SIGNED_OUT o sin sesion: limpiar estado.
-          if (event === 'SIGNED_OUT' || !userData) {
-            resetPermissions()
-            return
-          }
-
-          // SIGNED_IN o INITIAL_SESSION: unicos eventos que ejecutan el flujo
-          // completo de verificacion de acceso.
-          if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-            if (lastCheckedUserIdRef.current === userData.id) return
-            await checkUserAccess(userData)
-          }
-        } catch (error) {
-          console.error('Auth state change error:', error)
-          resetPermissions()
-        } finally {
-          // Solo corre para SIGNED_IN / INITIAL_SESSION / SIGNED_OUT.
-          // El safety-timeout sigue vivo hasta aquí.
-          if (mounted) {
-            setLoading(false)
-            clearTimeout(timeoutId)
-          }
-        }
-      }
-    )
+    // IMPORTANTE: este callback debe ser síncrono y no llamar a Supabase.
+    // La librería lo espera mientras se inicializa, y cualquier consulta hecha
+    // aquí espera a que termine de inicializarse: se bloquean entre sí.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth event:', event)
+      const nextUser = session?.user ?? null
+      // Mismo usuario (refresco de token, volver a la pestaña): no cambiar el estado
+      setUser((prev) =>
+        prev && nextUser && prev.id === nextUser.id && event !== 'USER_UPDATED' ? prev : nextUser
+      )
+      setLoading(false)
+      clearTimeout(timeoutId)
+    })
 
     return () => {
-      mounted = false
       clearTimeout(timeoutId)
       subscription?.unsubscribe()
     }
-  }, [checkUserAccess, resetPermissions, lastCheckedUserIdRef])
+  }, [])
 
   const signInWithGoogle = async () => {
     if (!features.googleAuth) {
@@ -152,11 +103,6 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const resetAuthState = () => {
-    setUser(null)
-    resetPermissions()
-  }
-
   // Logout robusto: SIEMPRE limpia estado local + storage y redirige a /login,
   // sin importar si la sesion esta activa, expirada o ya invalida en Supabase.
   // Si supabase.auth.signOut() falla (sesion perdida, error de red, token
@@ -164,14 +110,18 @@ export function AuthProvider({ children }) {
   // atrapado en una sesion zombi.
   const logout = async () => {
     try {
-      const { error } = await supabase.auth.signOut()
+      // Con un máximo de espera: el botón debe responder aunque Supabase no lo haga
+      const { error } = await Promise.race([
+        supabase.auth.signOut(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('signOut sin respuesta')), 3000)),
+      ])
       if (error) {
         console.warn('supabase.signOut() reporto error, continuando con limpieza local:', error.message)
       }
     } catch (error) {
       console.warn('supabase.signOut() lanzo excepcion, continuando con limpieza local:', error)
     } finally {
-      resetAuthState()
+      setUser(null)
       clearAuthStorage()
       const target = '/3d-print/login'
       if (typeof window !== 'undefined' && window.location.pathname !== target) {
@@ -187,6 +137,8 @@ export function AuthProvider({ children }) {
       hasAccess,
       isSuperAdmin,
       loadingAccess,
+      accessError,
+      retryAccess,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,

@@ -1,78 +1,69 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { usersApi } from '../utils/database'
 
+const TIMEOUT_MS = 8000
+
+const NO_RESULT = { userId: null, hasAccess: false, isSuperAdmin: false, failed: false }
+
+const fetchPermissions = async (user) => {
+  await usersApi.getOrCreateProfile(user)
+  const hasAccess = await usersApi.checkDashboardAccess(user.email)
+  const isSuperAdmin = await usersApi.checkIfSuperAdmin(user.id)
+  return { hasAccess, isSuperAdmin }
+}
+
 /**
- * Encapsula la verificación de permisos del usuario con deduplicación.
+ * Permisos del usuario actual. Se consultan en un efecto, fuera del callback de
+ * auth de Supabase, y solo cuando cambia el id del usuario.
  *
- * - `check(userData)` ejecuta la verificación completa. Ignora la llamada si
- *   ya hay una en vuelo para el mismo usuario (inFlightUserIdRef) o si el
- *   usuario ya fue verificado en esta sesión (lastCheckedUserIdRef).
- * - `reset()` limpia todo el estado de permisos y los refs de deduplicación.
- *   Debe llamarse en SIGNED_OUT y en el timeout de seguridad de 5s.
+ * `loadingAccess` es true mientras no haya respuesta para ESE usuario, así una
+ * ruta protegida nunca decide con permisos sin resolver.
  */
-export const usePermissionCheck = () => {
-  const [hasAccess, setHasAccess] = useState(false)
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false)
-  const [loadingAccess, setLoadingAccess] = useState(false)
+export const usePermissionCheck = (user) => {
+  const [result, setResult] = useState(NO_RESULT)
+  const [attempt, setAttempt] = useState(0)
+  const userId = user?.id ?? null
 
-  const lastCheckedUserIdRef = useRef(null)
-  const inFlightUserIdRef = useRef(null)
-
-  const check = useCallback(async (userData) => {
-    if (!userData?.id) return
-    if (inFlightUserIdRef.current === userData.id) return
-
-    inFlightUserIdRef.current = userData.id
-    setLoadingAccess(true)
-
-    // Si las llamadas a Supabase no responden en 8s liberamos el estado sin
-    // acceso. Evita que loadingAccess quede true indefinidamente cuando la red
-    // falla o Supabase no responde (segunda línea de defensa tras el timeout de
-    // 5s de AuthContext).
-    let timedOut = false
-    const timeoutId = setTimeout(() => {
-      timedOut = true
-      setHasAccess(false)
-      setIsSuperAdmin(false)
-      inFlightUserIdRef.current = null
-      setLoadingAccess(false)
-    }, 8000)
-
-    try {
-      console.log('Checking user access for:', userData?.email)
-      await usersApi.getOrCreateProfile(userData)
-      if (timedOut) return
-      const access = await usersApi.checkDashboardAccess(userData.email)
-      if (timedOut) return
-      console.log('Dashboard access:', access)
-      setHasAccess(access)
-      const superAdmin = await usersApi.checkIfSuperAdmin(userData.id)
-      if (timedOut) return
-      console.log('Super admin status:', superAdmin)
-      setIsSuperAdmin(superAdmin)
-      lastCheckedUserIdRef.current = userData.id
-    } catch (error) {
-      console.error('Error checking user access:', error)
-      if (!timedOut) {
-        setHasAccess(false)
-        setIsSuperAdmin(false)
-      }
-    } finally {
-      clearTimeout(timeoutId)
-      if (!timedOut) {
-        inFlightUserIdRef.current = null
-        setLoadingAccess(false)
-      }
+  useEffect(() => {
+    if (!userId) {
+      setResult(NO_RESULT)
+      return
     }
+
+    let cancelled = false
+    let timeoutId
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('Tiempo de espera agotado')), TIMEOUT_MS)
+    })
+
+    Promise.race([fetchPermissions(user), timeout])
+      .then((permissions) => {
+        if (!cancelled) setResult({ userId, failed: false, ...permissions })
+      })
+      .catch((error) => {
+        console.error('Error checking user access:', error)
+        if (!cancelled) setResult({ ...NO_RESULT, userId, failed: true })
+      })
+      .finally(() => clearTimeout(timeoutId))
+
+    return () => {
+      cancelled = true
+      clearTimeout(timeoutId)
+    }
+  }, [userId, attempt])
+
+  const retry = useCallback(() => {
+    setResult(NO_RESULT)
+    setAttempt((n) => n + 1)
   }, [])
 
-  const reset = useCallback(() => {
-    setHasAccess(false)
-    setIsSuperAdmin(false)
-    setLoadingAccess(false)
-    lastCheckedUserIdRef.current = null
-    inFlightUserIdRef.current = null
-  }, [])
+  const resolved = userId !== null && result.userId === userId
 
-  return { hasAccess, isSuperAdmin, loadingAccess, check, reset, lastCheckedUserIdRef }
+  return {
+    hasAccess: resolved && result.hasAccess,
+    isSuperAdmin: resolved && result.isSuperAdmin,
+    accessError: resolved && result.failed,
+    loadingAccess: userId !== null && !resolved,
+    retryAccess: retry,
+  }
 }

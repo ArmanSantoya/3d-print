@@ -293,14 +293,14 @@ export const usersApi = {
             return data?.has_dashboard_access || false
           } catch (fallbackErr) {
             console.warn('Fallback to authorized_users failed:', fallbackErr.message)
-            return false
+            throw fallbackErr
           }
         }
         throw err
       }
     } catch (err) {
       console.error('❌ Error checking dashboard access:', err.message)
-      return false
+      throw err
     }
   },
 

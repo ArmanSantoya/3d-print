@@ -39,7 +39,7 @@ src/
     AuthContext.jsx           # auth state, roles (hasAccess, isSuperAdmin), login/logout
   hooks/
     useConfig.js             # hook centralizado: lectura, migración y escritura del config en localStorage
-    usePermissionCheck.js    # verificación de permisos de usuario con deduplicación (interno a AuthProvider)
+    usePermissionCheck.js    # permisos del usuario actual (interno a AuthProvider)
     useQuoteForm.js          # estado completo del formulario de cotización: bandejas, navegación, mutaciones
     useAsync.js              # patrón loading/error/execute para operaciones async (carga de datos y acciones)
   utils/
@@ -95,8 +95,8 @@ src/
 | `isSuperAdmin = true` | Todo + gestionar usuarios (`/admin/users`) |
 
 - El acceso se consulta en `user_profiles` (primario) y `authorized_users` (fallback) en Supabase.
-- La deduplicación de llamadas de permisos (`lastCheckedUserIdRef`, `inFlightUserIdRef`) vive en `usePermissionCheck.js`, no en `AuthContext`.
-- `TOKEN_REFRESHED` y `USER_UPDATED` se ignoran en el listener — no re-verifican permisos.
+- El callback de `onAuthStateChange` debe ser **síncrono y sin llamadas a Supabase**: la librería lo espera al inicializarse y se produce un bloqueo mutuo (FIX-04).
+- Los permisos se consultan en `usePermissionCheck(user)`, en un efecto que depende del id del usuario. Si falla, las rutas protegidas muestran "Reintentar".
 
 ---
 
